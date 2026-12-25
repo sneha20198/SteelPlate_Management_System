@@ -1,6 +1,13 @@
 import { generateReport } from "../services/reportService.js";
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+// Safe for HTML text and quoted attribute values (not for script, style or URLs)
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+}
+
 function rs(value) {
   return `Rs.&nbsp;${Number(value).toFixed(2)}`;
 }
@@ -14,7 +21,7 @@ function pct(contribution, total) {
 function buildHtmlReport(report) {
   const periodText =
     report.period.fromDate || report.period.toDate
-      ? `${report.period.fromDate || "Beginning"} &ndash; ${report.period.toDate || "Present"}`
+      ? `${escapeHtml(report.period.fromDate || "Beginning")} &ndash; ${escapeHtml(report.period.toDate || "Present")}`
       : "All Time";
 
   const generatedOn = new Date().toLocaleString("en-IN", {
@@ -36,17 +43,17 @@ function buildHtmlReport(report) {
       /* Entries (Visitor/Guest/HR Override) */
       const entriesRows = (cat.entries || []).map((entry) => `
         <tr>
-          <td>${entry.date}</td>
-          <td>${entry.name}</td>
-          <td>${entry.designation}</td>
-          <td>${entry.meal}</td>
-          <td class="num">${entry.qty}</td>
+          <td>${escapeHtml(entry.date)}</td>
+          <td>${escapeHtml(entry.name)}</td>
+          <td>${escapeHtml(entry.designation)}</td>
+          <td>${escapeHtml(entry.meal)}</td>
+          <td class="num">${escapeHtml(entry.qty)}</td>
           <td class="num">${rs(entry.price)}</td>
           <td class="num total-col">${rs(entry.total)}</td>
-          <td style="font-weight: bold; color: var(--primary);">${entry.approvedBy}</td>
-          <td>${entry.paidAt || 'N/A'}</td>
-          <td style="text-transform: capitalize;">${entry.method?.replace(/_/g, ' ') || 'N/A'}</td>
-          <td class="audit-note">${entry.note}</td>
+          <td style="font-weight: bold; color: var(--primary);">${escapeHtml(entry.approvedBy)}</td>
+          <td>${escapeHtml(entry.paidAt || 'N/A')}</td>
+          <td style="text-transform: capitalize;">${escapeHtml(entry.method?.replace(/_/g, ' ') || 'N/A')}</td>
+          <td class="audit-note">${escapeHtml(entry.note)}</td>
         </tr>`).join("");
 
       mainContent = `
@@ -72,14 +79,14 @@ function buildHtmlReport(report) {
       /* Standard employee detail rows */
       const empRows = (cat.employees || []).map((emp) => `
         <tr>
-          <td class="mono">${emp.id}</td>
-          <td>${emp.name}</td>
-          <td>${emp.category || "Employee"}</td>
-          <td class="num" style="white-space: nowrap;">${emp.offlineOrders || 0} <br/><small style="color: var(--text-muted); font-weight: normal; font-size: 9px;">(BF:${emp.offlineBreakdown?.bf || 0} LN:${emp.offlineBreakdown?.ln || 0} SN:${emp.offlineBreakdown?.sn || 0})</small></td>
+          <td class="mono">${escapeHtml(emp.id)}</td>
+          <td>${escapeHtml(emp.name)}</td>
+          <td>${escapeHtml(emp.category || "Employee")}</td>
+          <td class="num" style="white-space: nowrap;">${escapeHtml(emp.offlineOrders || 0)} <br/><small style="color: var(--text-muted); font-weight: normal; font-size: 9px;">(BF:${escapeHtml(emp.offlineBreakdown?.bf || 0)} LN:${escapeHtml(emp.offlineBreakdown?.ln || 0)} SN:${escapeHtml(emp.offlineBreakdown?.sn || 0)})</small></td>
           <td class="num">${rs(emp.offlineCost || 0)}</td>
-          <td class="num" style="white-space: nowrap;">${emp.onlineOrders || 0} <br/><small style="color: var(--text-muted); font-weight: normal; font-size: 9px;">(BF:${emp.onlineBreakdown?.bf || 0} LN:${emp.onlineBreakdown?.ln || 0} SN:${emp.onlineBreakdown?.sn || 0})</small></td>
+          <td class="num" style="white-space: nowrap;">${escapeHtml(emp.onlineOrders || 0)} <br/><small style="color: var(--text-muted); font-weight: normal; font-size: 9px;">(BF:${escapeHtml(emp.onlineBreakdown?.bf || 0)} LN:${escapeHtml(emp.onlineBreakdown?.ln || 0)} SN:${escapeHtml(emp.onlineBreakdown?.sn || 0)})</small></td>
           <td class="num">${rs(emp.onlineCost || 0)}</td>
-          <td class="num" style="font-weight: bold;">${emp.totalOrders || 0}</td>
+          <td class="num" style="font-weight: bold;">${escapeHtml(emp.totalOrders || 0)}</td>
           <td class="num">${rs(emp.totalActualCost)}</td>
           <td class="num">${rs(emp.totalCompanyContribution)}</td>
           <td class="num" style="color: var(--primary); font-weight: bold;">${rs(emp.totalPayableAmount)}</td>
@@ -109,8 +116,8 @@ function buildHtmlReport(report) {
     return `
     <div class="report-section">
       <div class="section-header">
-        <div class="section-badge">${cat.label}</div>
-        <div class="section-stat">Subtotal: ${cat.totalOrders || 0} Units | ${rs(cat.financials.totalActualCost)}</div>
+        <div class="section-badge">${escapeHtml(cat.label)}</div>
+        <div class="section-stat">Subtotal: ${escapeHtml(cat.totalOrders || 0)} Units | ${rs(cat.financials.totalActualCost)}</div>
       </div>
 
       <div class="sub-financial-grid" style="grid-template-columns: repeat(6, 1fr);">
@@ -149,11 +156,11 @@ function buildHtmlReport(report) {
   const grandRows = report.data.map((cat) => {
     const coSharePct = pct(cat.financials.totalCompanyContribution, cat.financials.totalActualCost);
     const br = cat.mealBreakdown || { breakfast: 0, lunch: 0, snacks: 0 };
-    const breakdownText = `<br/><small style="color: var(--text-muted); font-weight: normal;">(BF:${br.breakfast} LN:${br.lunch} SN:${br.snacks})</small>`;
+    const breakdownText = `<br/><small style="color: var(--text-muted); font-weight: normal;">(BF:${escapeHtml(br.breakfast)} LN:${escapeHtml(br.lunch)} SN:${escapeHtml(br.snacks)})</small>`;
     return `
       <tr>
-        <td>${cat.label}</td>
-        <td class="num">${cat.totalOrders || 0}${breakdownText}</td>
+        <td>${escapeHtml(cat.label)}</td>
+        <td class="num">${escapeHtml(cat.totalOrders || 0)}${breakdownText}</td>
         <td class="num">${rs(cat.financials.totalActualCost)}</td>
         <td class="num">${rs(cat.financials.totalCompanyContribution)}</td>
         <td class="num">${rs(cat.financials.totalPayableAmount)}</td>
@@ -163,11 +170,11 @@ function buildHtmlReport(report) {
 
   const wastageRows = Object.entries(report.wastage.byCategory).map(([cat, stats]) => `
     <tr>
-      <td>${cat}</td>
-      <td class="num">${stats.breakfast}</td>
-      <td class="num">${stats.lunch}</td>
-      <td class="num">${stats.snacks}</td>
-      <td class="num total-col">${stats.total}</td>
+      <td>${escapeHtml(cat)}</td>
+      <td class="num">${escapeHtml(stats.breakfast)}</td>
+      <td class="num">${escapeHtml(stats.lunch)}</td>
+      <td class="num">${escapeHtml(stats.snacks)}</td>
+      <td class="num total-col">${escapeHtml(stats.total)}</td>
     </tr>`).join("");
 
   const wastageSection = `
@@ -176,27 +183,27 @@ function buildHtmlReport(report) {
     <div class="summary-grid" style="margin-bottom: 20px; grid-template-columns: repeat(5, 1fr);">
       <div class="stat-card" style="border-left-color: #3b82f6; background: white;">
         <span class="stat-label">Confirmed Orders</span>
-        <span class="stat-val">${report.wastage.confirmedCount}</span>
+        <span class="stat-val">${escapeHtml(report.wastage.confirmedCount)}</span>
         <span class="stat-sub">Active/Pending meals</span>
       </div>
       <div class="stat-card" style="border-left-color: #64748b; background: white;">
         <span class="stat-label">Cancelled Orders</span>
-        <span class="stat-val">${report.wastage.cancelledCount}</span>
+        <span class="stat-val">${escapeHtml(report.wastage.cancelledCount)}</span>
         <span class="stat-sub">Released on time</span>
       </div>
       <div class="stat-card" style="border-left-color: #10b981; background: white;">
         <span class="stat-label">Meals Served</span>
-        <span class="stat-val">${report.wastage.servedCount}</span>
+        <span class="stat-val">${escapeHtml(report.wastage.servedCount)}</span>
         <span class="stat-sub">Successfully scanned</span>
       </div>
       <div class="stat-card" style="border-left-color: #ef4444; background: white;">
         <span class="stat-label">Meals Wasted</span>
-        <span class="stat-val">${report.wastage.notTakenCount}</span>
+        <span class="stat-val">${escapeHtml(report.wastage.notTakenCount)}</span>
         <span class="stat-sub">Prepared but not taken</span>
       </div>
       <div class="stat-card" style="border-left-color: #1a1a1a; background: white;">
         <span class="stat-label">Wastage Rate</span>
-        <span class="stat-val">${report.wastage.wastagePercentage}%</span>
+        <span class="stat-val">${escapeHtml(report.wastage.wastagePercentage)}%</span>
         <span class="stat-sub">Loss ratio</span>
       </div>
     </div>
@@ -408,7 +415,7 @@ function buildHtmlReport(report) {
   ${report.priceHistoryNotes && report.priceHistoryNotes.length > 0 ? `
   <div class="section-title">Price Variance & Audit Exceptions</div>
   <div class="audit-history">
-    ${report.priceHistoryNotes.map(note => `<div class="history-item">${note}</div>`).join("")}
+    ${report.priceHistoryNotes.map(note => `<div class="history-item">${escapeHtml(note)}</div>`).join("")}
   </div>
   ` : ''}
 
@@ -432,7 +439,7 @@ function buildHtmlReport(report) {
 
   <div class="footer-bottom">
     <div style="margin-bottom: 5px; font-weight: 700; color: var(--primary);">
-      Audit Period: ${report.period.fromDate || 'Start'} to ${report.period.toDate || 'End'}
+      Audit Period: ${escapeHtml(report.period.fromDate || 'Start')} to ${escapeHtml(report.period.toDate || 'End')}
     </div>
     <div style="margin-bottom: 10px; font-size: 10px; color: #d42027; font-weight: 600;">
       Policy: 'Not Taken' (missed) meals are included in recoveries. Cancelled orders are excluded.
