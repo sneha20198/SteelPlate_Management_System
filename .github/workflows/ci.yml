@@ -36,7 +36,9 @@ jobs:
 
       - name: Test Frontend with Coverage
         working-directory: frontend
-        run: npm run test:coverage
+        run: |
+          mkdir -p coverage
+          npm run test:coverage
 
       - name: Test Frontend Components (jsdom) with Coverage
         working-directory: frontend
@@ -55,7 +57,9 @@ jobs:
       # The tests mock every database call, so no database is needed
       - name: Test Backend with Coverage
         working-directory: backend
-        run: npm run test:coverage
+        run: |
+          mkdir -p coverage
+          npm run test:coverage
 
       # ---------- SONARCLOUD ----------
 
