@@ -1,7 +1,11 @@
 import { WORKING_DAYS } from "../config/constants.js";
 
+// Uses the local calendar date. toISOString() would give the UTC date,
+// which is the previous day in India before 05:30.
 export function formatDate(date) {
-  return date.toISOString().split("T")[0];
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export function parseDate(value) {

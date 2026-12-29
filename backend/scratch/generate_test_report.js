@@ -25,7 +25,8 @@ async function generate() {
     console.log(`Report generated successfully: ${outputPath}`);
   } catch (error) {
     console.error('Failed to generate report:', error.response?.data || error.message);
+    process.exitCode = 1;
   }
 }
 
-generate();
+await generate();

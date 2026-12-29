@@ -3,6 +3,7 @@ import { Order, Review, User } from "../models/index.js";
 import { getBookingStatus } from "./bookingRules.js";
 import { addDays, formatDate, getDayName, parseDate, rangeOfWorkingDates } from "../utils/dateUtils.js";
 import { AppError } from "../utils/AppError.js";
+import { generateTokenNumber } from "../utils/tokenNumber.js";
 import { getSystemSettings } from "./settingsService.js";
 import { COMPANY_CONTRIBUTION_RATES } from "../config/constants.js";
 
@@ -18,7 +19,7 @@ function buildPaymentQrText(order) {
   return `upi://pay?pa=canteen.pay@tatasteel&pn=Tata%20Steel%20Canteen&am=${order.payableAmount}&cu=INR&tn=${encodeURIComponent(`Meal payment ${order.tokenNumber}`)}`;
 }
 
-function getPaymentFields(user, tokenNumber, payableAmount) {
+function getPaymentFields(user, payableAmount) {
   if (payableAmount === 0) {
     return {
       paymentStatus: "paid",
@@ -65,16 +66,14 @@ async function createOrder({ date, mealType, quantity, user, source = "self", gu
     contributionRate = 1.0; // 100% Company Borne
   }
 
-  const tokenNumber = `TOK-${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`;
   const totalAmount = price * quantity;
 
   const originalPrice = totalAmount;
   const companyContribution = Number((originalPrice * contributionRate).toFixed(2));
   const payableAmount       = Number((originalPrice - companyContribution).toFixed(2));
-  const paymentFields       = getPaymentFields(user, tokenNumber, payableAmount);
+  const paymentFields       = getPaymentFields(user, payableAmount);
 
-  const order = await Order.create({
-    tokenNumber,
+  const orderData = {
     date,
     mealType,
     mealLabel:            statusCheck.mealLabel,
@@ -94,15 +93,31 @@ async function createOrder({ date, mealType, quantity, user, source = "self", gu
     status:               "confirmed",
     source,
     billingMonth:         getBillingMonth(date),
-    verificationQrText:   buildVerificationQrText(tokenNumber),
     ...paymentFields,
     guestDetails,
     reason,
     menuItems:            getMenuForDate(weeklyMenu, date, mealType),
     UserId:               user.id || null
-  });
+  };
 
+  const order = await createWithUniqueToken(orderData);
   return order.get({ plain: true });
+}
+
+// tokenNumber is unique in the database, so draw a new one on a collision
+async function createWithUniqueToken(orderData, attempts = 3) {
+  const tokenNumber = generateTokenNumber();
+
+  try {
+    return await Order.create({
+      ...orderData,
+      tokenNumber,
+      verificationQrText: buildVerificationQrText(tokenNumber)
+    });
+  } catch (error) {
+    if (error.name !== "SequelizeUniqueConstraintError" || attempts <= 1) throw error;
+    return createWithUniqueToken(orderData, attempts - 1);
+  }
 }
 
 export async function syncOrderStatuses() {
@@ -142,18 +157,31 @@ export async function syncOrderStatuses() {
   }
 }
 
-export async function getDashboardData() {
+// The ID under which a user's own orders and reviews are stored
+function getRequesterId(user) {
+  return user.employeeId || user.visitorId || user.username;
+}
+
+export async function getDashboardData(user) {
   await syncOrderStatuses();
+  const requesterId = getRequesterId(user);
+  // Every role sees only its own records here. Staff use /staff/orders.
+  const hasOwnRecords = user.role !== "staff" && Boolean(requesterId);
   const today    = new Date();
   const todayKey = formatDate(today);
   const nextMonth = addDays(today, 30);
   const settings = await getSystemSettings();
 
-  const orders  = await Order.findAll({ order: [["createdAt", "DESC"]], raw: true });
-  const reviews = await Review.findAll({ 
-    include: [{ model: Order, as: "order", attributes: ["mealLabel", "date", "mealType"] }],
-    order: [["createdAt", "DESC"]] 
-  });
+  const orders = hasOwnRecords
+    ? await Order.findAll({ where: { requesterId }, order: [["createdAt", "DESC"]], raw: true })
+    : [];
+  const reviews = hasOwnRecords
+    ? await Review.findAll({
+        where: { createdBy: requesterId },
+        include: [{ model: Order, as: "order", attributes: ["mealLabel", "date", "mealType"] }],
+        order: [["createdAt", "DESC"]]
+      })
+    : [];
 
   // Create a user-friendly timings object from mealConfig
   const timings = {};
@@ -372,8 +400,13 @@ export async function addReview({ tokenNumber, rating, comment, user }) {
   return review.get({ plain: true });
 }
 
-export async function getReviews() {
+export async function getReviews(user) {
+  const requesterId = getRequesterId(user);
+  const isHR = user.role === "hr";
+  if (!isHR && !requesterId) return [];
+
   return Review.findAll({
+    ...(isHR ? {} : { where: { createdBy: requesterId } }),
     include: [
       {
         model: User,
@@ -410,8 +443,8 @@ export async function updateOrderQuantity({ orderId, quantity }) {
   const order = await Order.findByPk(orderId);
   if (!order) throw new AppError("Order not found.", 404);
   
-  const qty = parseInt(quantity);
-  if (isNaN(qty) || qty < 1) throw new AppError("Invalid quantity.", 400);
+  const qty = Number.parseInt(quantity);
+  if (Number.isNaN(qty) || qty < 1) throw new AppError("Invalid quantity.", 400);
 
   // 48-hour audit lock for HR/Admin edits
   const now = new Date();
@@ -422,16 +455,16 @@ export async function updateOrderQuantity({ orderId, quantity }) {
   }
 
   // Recalculate prices based on per-unit rates stored in the order
-  const unitPrice = parseFloat(order.price || 0);
-  const contributionRate = parseFloat(order.companyContribution || 0) / parseFloat(order.originalPrice || 1);
+  const unitPrice = Number.parseFloat(order.price || 0);
+  const contributionRate = Number.parseFloat(order.companyContribution || 0) / Number.parseFloat(order.originalPrice || 1);
   
   order.quantity = qty;
   order.originalPrice = Number((unitPrice * qty).toFixed(2));
   order.companyContribution = Number((order.originalPrice * (contributionRate || 0)).toFixed(2));
   order.payableAmount = Number((order.originalPrice - order.companyContribution).toFixed(2));
   
-  // If visitor, also update pending amount
-  if (order.userRole === "visitor" && order.paymentStatus !== "paid") {
+  // Keep the pending amount in step for every unpaid order
+  if (order.paymentStatus !== "paid") {
     order.pendingAmount = order.payableAmount;
   }
 
@@ -531,7 +564,7 @@ export async function getPendingPaymentsSummary(month) {
         orderCount: 0
       };
     }
-    summary[key].totalPending += parseFloat(o.payableAmount || 0);
+    summary[key].totalPending += Number.parseFloat(o.payableAmount || 0);
     summary[key].orderCount += 1;
   });
 

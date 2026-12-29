@@ -156,8 +156,9 @@ export function SettingsEditor({ dashboard, mode, canEditPricing = false }) {
             <h2 style={{ margin: 0 }}>Edit Daily Menus</h2>
           </div>
           <div style={{ minWidth: '200px' }}>
-            <label className="sp-select-label" style={{ color: 'var(--brand)', fontSize: '0.7rem', fontWeight: 'bold' }}>SELECT DAY</label>
+            <label htmlFor="selected-day" className="sp-select-label" style={{ color: 'var(--brand)', fontSize: '0.7rem', fontWeight: 'bold' }}>SELECT DAY</label>
             <select 
+            id="selected-day"
               value={selectedDay} 
               onChange={(e) => setSelectedDay(e.target.value)}
               style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--bg-deep)', color: 'white', border: '1px solid var(--line)' }}

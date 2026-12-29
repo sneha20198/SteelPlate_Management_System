@@ -93,8 +93,8 @@ function TokenDeskPage() {
   }
 
   useEffect(() => {
-    refresh();
-    const interval = setInterval(refresh, 5000);
+    void refresh();
+    const interval = setInterval(() => { void refresh(); }, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -108,7 +108,7 @@ function TokenDeskPage() {
     try {
       const order = await api.verifyToken({ tokenNumber: token });
       setStatus({ msg: `Token ${order.tokenNumber} verified and served.`, ok: true });
-      setToken(""); refresh();
+      setToken(""); void refresh();
     } catch (err) { 
       setStatus({ msg: err.message, ok: false }); 
     } finally {
@@ -259,8 +259,8 @@ function MenuPage({ dashboard, onRefresh }) {
       <PageHeader icon="◈" kicker="Weekly Menu" title="Edit day menu"
         right={
           <div className="sp-select-wrap">
-            <label className="sp-select-label">Day</label>
-            <select value={selectedDay} onChange={(e) => setSelectedDay(e.target.value)}>
+           <label className="sp-select-label" htmlFor="staff-menu-day">Day</label>
+<select id="staff-menu-day" value={selectedDay} onChange={(e) => setSelectedDay(e.target.value)}>
               {days.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
@@ -315,8 +315,8 @@ function TimingsPage({ dashboard, onRefresh }) {
       <PageHeader icon="◷" kicker="Meal Timings" title="Adjust service window"
         right={
           <div className="sp-select-wrap">
-            <label className="sp-select-label">Meal</label>
-            <select value={selected} onChange={(e) => setSelected(e.target.value)}>
+           <label className="sp-select-label" htmlFor="staff-meal-select">Meal</label>
+<select id="staff-meal-select" value={selected} onChange={(e) => setSelected(e.target.value)}>
               {mealKeys.map((k) => <option key={k} value={k}>{mealConfig[k].label}</option>)}
             </select>
           </div>

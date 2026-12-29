@@ -33,7 +33,7 @@ export async function generateReport({ fromDate, toDate }) {
     byCategory: {} // { "Officer": { breakfast: 0, lunch: 0, snacks: 0, total: 0 } }
   };
 
-  orders.forEach((order) => {
+  orders.forEach((order, index) => {
     // Wastage Logic First (Regardless of categorization)
     if (order.status === "cancelled") {
       wastageStats.cancelledCount += (order.quantity || 1);
@@ -74,9 +74,9 @@ export async function generateReport({ fromDate, toDate }) {
       category = "Visitor Orders";
     }
 
-    const orig = parseFloat(order.originalPrice || 0);
-    const contrib = parseFloat(order.companyContribution || 0);
-    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? parseFloat(order.payableAmount) : parseFloat(order.totalAmount || 0);
+    const orig = Number.parseFloat(order.originalPrice || 0);
+    const contrib = Number.parseFloat(order.companyContribution || 0);
+    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? Number.parseFloat(order.payableAmount) : Number.parseFloat(order.totalAmount || 0);
 
     const catData = report[category];
     catData.financials.totalActualCost = (catData.financials.totalActualCost || 0) + orig;
@@ -96,10 +96,13 @@ export async function generateReport({ fromDate, toDate }) {
     else if (order.mealType === "lunch") catData.mealBreakdown.lunch += (order.quantity || 1);
     else if (order.mealType === "snacks") catData.mealBreakdown.snacks += (order.quantity || 1);
 
-    const empId = order.requesterId || `GUEST-${order.id || Math.random().toString().slice(2, 8)}`;
-    if (!catData.employees[empId]) {
+    // Orders without a requester ID each get their own group, keyed by order ID
+    // (or row position). The NUL prefix stops a real requester ID matching it.
+    const empId = order.requesterId || `GUEST-${order.id || `ROW-${index}`}`;
+    const groupKey = order.requesterId || `\u0000${empId}`;
+    if (!catData.employees[groupKey]) {
       const entryDesig = order.department ? `${order.department} | ${order.requesterDesignation || 'Guest'}` : (order.requesterDesignation || (category === "Visitor Orders" ? "Visitor" : "Guest"));
-      catData.employees[empId] = {
+      catData.employees[groupKey] = {
         id: empId,
         name: order.requesterName || "Unknown",
         category: order.requesterCategory || (category === "Visitor Orders" ? "Visitor" : "Guest"),
@@ -114,7 +117,7 @@ export async function generateReport({ fromDate, toDate }) {
         orders: []
       };
     }
-    const empData = catData.employees[empId];
+    const empData = catData.employees[groupKey];
     if (order.mealType === "breakfast") empData.breakfast += (order.quantity || 1);
     else if (order.mealType === "lunch") empData.lunch += (order.quantity || 1);
     else if (order.mealType === "snacks") empData.snacks += (order.quantity || 1);

@@ -37,7 +37,8 @@ async function test() {
 
   } catch (error) {
     console.error('Test failed:', error.response?.data || error.message);
+    process.exitCode = 1;
   }
 }
 
-test();
+await test();

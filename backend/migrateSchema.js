@@ -7,11 +7,12 @@ async function migrate() {
     // This will add any missing columns to existing tables
     await sequelize.sync({ alter: true });
     console.log("SUCCESS: Database schema updated. 'rolePricing' column is now active.");
-    process.exit(0);
   } catch (error) {
     console.error("MIGRATION FAILED:", error);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    await sequelize.close();
   }
 }
 
-migrate();
+await migrate();

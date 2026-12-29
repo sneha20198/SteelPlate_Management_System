@@ -7,7 +7,7 @@ export async function getEmployeeSummary(requesterId) {
   const rawHistory = await getOrdersByRequester(requesterId);
   const history = rawHistory.map(order => {
     if (order.userRole === "visitor") {
-      const orig = parseFloat(order.originalPrice || order.totalAmount || 0);
+      const orig = Number.parseFloat(order.originalPrice || order.totalAmount || 0);
       return {
         ...order,
         companyContribution: orig,
@@ -37,17 +37,17 @@ export async function getEmployeeSummary(requesterId) {
       acc[monthKey] = { month: monthKey, originalCost: 0, companyContribution: 0, payableAmount: 0, paidAmount: 0, pendingAmount: 0, orders: 0, days: {} };
     }
     const isVisitor = order.userRole === "visitor";
-    const orig = parseFloat(order.originalPrice || order.totalAmount || 0);
-    const contrib = isVisitor ? orig : parseFloat(order.companyContribution || 0);
-    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? parseFloat(order.payableAmount) : parseFloat(order.totalAmount || 0);
+    const orig = Number.parseFloat(order.originalPrice || order.totalAmount || 0);
+    const contrib = isVisitor ? orig : Number.parseFloat(order.companyContribution || 0);
+    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? Number.parseFloat(order.payableAmount) : Number.parseFloat(order.totalAmount || 0);
 
     acc[monthKey].originalCost = (acc[monthKey].originalCost || 0) + orig;
     acc[monthKey].companyContribution = (acc[monthKey].companyContribution || 0) + contrib;
     acc[monthKey].payableAmount = (acc[monthKey].payableAmount || 0) + pay;
     acc[monthKey].orders += order.quantity;
 
-    acc[monthKey].paidAmount = (acc[monthKey].paidAmount || 0) + (isVisitor ? 0 : parseFloat(order.paidAmount || 0));
-    acc[monthKey].pendingAmount = (acc[monthKey].pendingAmount || 0) + (isVisitor ? 0 : parseFloat(order.pendingAmount || 0));
+    acc[monthKey].paidAmount = (acc[monthKey].paidAmount || 0) + (isVisitor ? 0 : Number.parseFloat(order.paidAmount || 0));
+    acc[monthKey].pendingAmount = (acc[monthKey].pendingAmount || 0) + (isVisitor ? 0 : Number.parseFloat(order.pendingAmount || 0));
 
     if (!acc[monthKey].days[order.date]) {
       acc[monthKey].days[order.date] = { originalCost: 0, companyContribution: 0, payableAmount: 0 };
@@ -75,9 +75,9 @@ export async function getEmployeeSummary(requesterId) {
     paidExpense,
     byDay: activeHistory.reduce((acc, order) => {
       if (!acc[order.date]) acc[order.date] = { originalCost: 0, companyContribution: 0, payableAmount: 0 };
-      acc[order.date].originalCost = (acc[order.date].originalCost || 0) + parseFloat(order.originalPrice || order.totalAmount || 0);
-      acc[order.date].companyContribution = (acc[order.date].companyContribution || 0) + parseFloat(order.companyContribution || 0);
-      acc[order.date].payableAmount = (acc[order.date].payableAmount || 0) + (order.payableAmount !== undefined && order.payableAmount !== null ? parseFloat(order.payableAmount) : parseFloat(order.totalAmount || 0));
+      acc[order.date].originalCost = (acc[order.date].originalCost || 0) + Number.parseFloat(order.originalPrice || order.totalAmount || 0);
+      acc[order.date].companyContribution = (acc[order.date].companyContribution || 0) + Number.parseFloat(order.companyContribution || 0);
+      acc[order.date].payableAmount = (acc[order.date].payableAmount || 0) + (order.payableAmount !== undefined && order.payableAmount !== null ? Number.parseFloat(order.payableAmount) : Number.parseFloat(order.totalAmount || 0));
       return acc;
     }, {}),
     byMonth: Object.values(byMonth).sort((a, b) => b.month.localeCompare(a.month))
@@ -109,9 +109,9 @@ export async function getHrSummary(month) {
     if (!acc[cat]) {
       acc[cat] = { category: cat, actualCost: 0, companyContribution: 0, employeePayable: 0, orders: 0, bf: 0, ln: 0, sn: 0 };
     }
-    acc[cat].actualCost = (acc[cat].actualCost || 0) + parseFloat(order.originalPrice || order.totalAmount || 0);
-    acc[cat].companyContribution = (acc[cat].companyContribution || 0) + parseFloat(order.companyContribution || 0);
-    acc[cat].employeePayable = (acc[cat].employeePayable || 0) + (order.payableAmount !== undefined && order.payableAmount !== null ? parseFloat(order.payableAmount) : parseFloat(order.totalAmount || 0));
+    acc[cat].actualCost = (acc[cat].actualCost || 0) + Number.parseFloat(order.originalPrice || order.totalAmount || 0);
+    acc[cat].companyContribution = (acc[cat].companyContribution || 0) + Number.parseFloat(order.companyContribution || 0);
+    acc[cat].employeePayable = (acc[cat].employeePayable || 0) + (order.payableAmount !== undefined && order.payableAmount !== null ? Number.parseFloat(order.payableAmount) : Number.parseFloat(order.totalAmount || 0));
     acc[cat].orders += order.quantity;
 
     if (order.mealType === "breakfast") acc[cat].bf += order.quantity;
@@ -184,12 +184,12 @@ export async function getHrSummary(month) {
         orders: 0
       };
     }
-    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? parseFloat(order.payableAmount) : parseFloat(order.totalAmount || 0);
+    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? Number.parseFloat(order.payableAmount) : Number.parseFloat(order.totalAmount || 0);
     acc[key].amount = (acc[key].amount || 0) + pay;
     acc[key].orders += order.quantity;
 
-    acc[key].paidAmount = (acc[key].paidAmount || 0) + parseFloat(order.paidAmount || 0);
-    acc[key].pendingAmount = (acc[key].pendingAmount || 0) + parseFloat(order.pendingAmount || 0);
+    acc[key].paidAmount = (acc[key].paidAmount || 0) + Number.parseFloat(order.paidAmount || 0);
+    acc[key].pendingAmount = (acc[key].pendingAmount || 0) + Number.parseFloat(order.pendingAmount || 0);
 
     const monthKey = order.billingMonth || order.date.slice(0, 7);
     if (!acc[key].byMonth[monthKey]) {
@@ -197,8 +197,8 @@ export async function getHrSummary(month) {
     }
     acc[key].byMonth[monthKey].amount = (acc[key].byMonth[monthKey].amount || 0) + pay;
     acc[key].byMonth[monthKey].orders += order.quantity;
-    acc[key].byMonth[monthKey].paidAmount = (acc[key].byMonth[monthKey].paidAmount || 0) + parseFloat(order.paidAmount || 0);
-    acc[key].byMonth[monthKey].pendingAmount = (acc[key].byMonth[monthKey].pendingAmount || 0) + parseFloat(order.pendingAmount || 0);
+    acc[key].byMonth[monthKey].paidAmount = (acc[key].byMonth[monthKey].paidAmount || 0) + Number.parseFloat(order.paidAmount || 0);
+    acc[key].byMonth[monthKey].pendingAmount = (acc[key].byMonth[monthKey].pendingAmount || 0) + Number.parseFloat(order.pendingAmount || 0);
     
     return acc;
   }, {});
@@ -219,11 +219,11 @@ export async function getHrSummary(month) {
         orders: 0
       };
     }
-    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? parseFloat(order.payableAmount) : parseFloat(order.totalAmount || 0);
+    const pay = order.payableAmount !== undefined && order.payableAmount !== null ? Number.parseFloat(order.payableAmount) : Number.parseFloat(order.totalAmount || 0);
     acc[key].amount = (acc[key].amount || 0) + pay;
     acc[key].orders += order.quantity;
-    acc[key].paidAmount = (acc[key].paidAmount || 0) + parseFloat(order.paidAmount || 0);
-    acc[key].pendingAmount = (acc[key].pendingAmount || 0) + parseFloat(order.pendingAmount || 0);
+    acc[key].paidAmount = (acc[key].paidAmount || 0) + Number.parseFloat(order.paidAmount || 0);
+    acc[key].pendingAmount = (acc[key].pendingAmount || 0) + Number.parseFloat(order.pendingAmount || 0);
 
     const monthKey = order.billingMonth || order.date.slice(0, 7);
     if (!acc[key].byMonth[monthKey]) {
@@ -231,7 +231,7 @@ export async function getHrSummary(month) {
     }
     acc[key].byMonth[monthKey].amount = (acc[key].byMonth[monthKey].amount || 0) + pay;
     acc[key].byMonth[monthKey].orders += order.quantity;
-    acc[key].byMonth[monthKey].paidAmount = (acc[key].byMonth[monthKey].paidAmount || 0) + parseFloat(order.paidAmount || 0);
+    acc[key].byMonth[monthKey].paidAmount = (acc[key].byMonth[monthKey].paidAmount || 0) + Number.parseFloat(order.paidAmount || 0);
     acc[key].byMonth[monthKey].pendingAmount = (acc[key].byMonth[monthKey].pendingAmount || 0) + parseFloat(order.pendingAmount || 0);
     
     return acc;

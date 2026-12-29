@@ -1,27 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../config/api";
+import { fetchDashboard, viewDashboard } from "../utils/dashboardState";
 
-export function useDashboardData() {
-  const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export function useDashboardData(token) {
+  const [result, setResult] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const activeToken = useRef(token);
+  activeToken.current = token;
 
   async function refresh() {
+    if (!token) return;
+
+    setRefreshing(true);
+
     try {
-      setLoading(true);
-      const data = await api.getDashboard();
-      setDashboard(data);
-      setError("");
-    } catch (err) {
-      setError(err.message);
+      const next = await fetchDashboard(token, api.getDashboard);
+
+      // Ignore a late response after logout or a change of user
+      if (activeToken.current !== token) return;
+
+      setResult(next);
+    } catch (error) {
+      console.error("Dashboard loading failed:", error);
+
+      if (activeToken.current === token) {
+        setResult(null);
+      }
     } finally {
-      setLoading(false);
+      if (activeToken.current === token) {
+        setRefreshing(false);
+      }
     }
   }
 
   useEffect(() => {
-    refresh();
-  }, []);
+    setResult(null);
+    setRefreshing(false);
+    void refresh();
+  }, [token]);
 
-  return { dashboard, loading, error, refresh };
+  return { ...viewDashboard(token, result, refreshing), refresh };
 }

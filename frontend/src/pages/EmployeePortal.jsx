@@ -43,7 +43,7 @@ export function EmployeePortal({ user, orders, workingDates, dashboard, onRefres
     } catch (_) {}
   }
 
-  useEffect(() => { refreshSummary(); }, [user.employeeId, orders.length]);
+  useEffect(() => { void refreshSummary(); }, [user.employeeId, orders.length]);
 
   async function handleSettle(months) {
     const result = await api.settleEmployeePayments(user.employeeId, { months });

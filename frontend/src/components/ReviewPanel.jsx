@@ -25,7 +25,7 @@ export function ReviewPanel({ onReviewAdded }) {
       showToast(`Review for ${mealType.toUpperCase()} Submitted Successfully!`);
       setTokenNumber("");
       setComment("");
-      if (onReviewAdded) onReviewAdded();
+      if (onReviewAdded) await onReviewAdded();
     } catch (err) {
       showToast(err.message || "Failed to submit feedback.", "error");
     } finally {

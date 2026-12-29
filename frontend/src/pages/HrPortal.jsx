@@ -97,53 +97,62 @@ function VisualAnalyticsPage({ chartData }) {
           </div>
 
           <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '0.7rem', color: 'var(--brand)', fontWeight: 'bold' }}>FROM DATE</label>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={e => setFromDate(e.target.value)}
-                max={toDate || undefined}
-                style={{
-                  background: 'var(--bg-deep)',
-                  color: 'white',
-                  border: '1px solid var(--line)',
-                  padding: '8px',
-                  borderRadius: '6px',
-                  colorScheme: 'dark',
-                  cursor: 'pointer',
-                  width: '160px'
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '0.7rem', color: 'var(--brand)', fontWeight: 'bold' }}>TO DATE</label>
-              <input
-                type="date"
-                value={toDate}
-                onChange={e => setToDate(e.target.value)}
-                min={fromDate || undefined}
-                style={{
-                  background: 'var(--bg-deep)',
-                  color: 'white',
-                  border: '1px solid var(--line)',
-                  padding: '8px',
-                  borderRadius: '6px',
-                  colorScheme: 'dark',
-                  cursor: 'pointer',
-                  width: '160px'
-                }}
-              />
-            </div>
-            {(fromDate || toDate) && (
-              <button
-                onClick={() => { setFromDate(""); setToDate(""); }}
-                style={{ marginTop: '18px', background: 'transparent', border: 'none', color: '#ff4d4d', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 'bold' }}
-              >
-                Reset Filter
-              </button>
-            )}
-          </div>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+    <label htmlFor="analytics-from-date" style={{ fontSize: '0.7rem', color: 'var(--brand)', fontWeight: 'bold' }}>
+      FROM DATE
+    </label>
+    <input
+      id="analytics-from-date"
+      type="date"
+      value={fromDate}
+      onChange={e => setFromDate(e.target.value)}
+      max={toDate || undefined}
+      style={{
+        background: 'var(--bg-deep)',
+        color: 'white',
+        border: '1px solid var(--line)',
+        padding: '8px',
+        borderRadius: '6px',
+        colorScheme: 'dark',
+        cursor: 'pointer',
+        width: '160px'
+      }}
+    />
+  </div>
+
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+    <label htmlFor="analytics-to-date" style={{ fontSize: '0.7rem', color: 'var(--brand)', fontWeight: 'bold' }}>
+      TO DATE
+    </label>
+    <input
+      id="analytics-to-date"
+      type="date"
+      value={toDate}
+      onChange={e => setToDate(e.target.value)}
+      min={fromDate || undefined}
+      style={{
+        background: 'var(--bg-deep)',
+        color: 'white',
+        border: '1px solid var(--line)',
+        padding: '8px',
+        borderRadius: '6px',
+        colorScheme: 'dark',
+        cursor: 'pointer',
+        width: '160px'
+      }}
+    />
+  </div>
+
+  {(fromDate || toDate) && (
+    <button
+      type="button"
+      onClick={() => { setFromDate(""); setToDate(""); }}
+      style={{ marginTop: '18px', background: 'transparent', border: 'none', color: '#ff4d4d', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 'bold' }}
+    >
+      Reset Filter
+    </button>
+  )}
+</div>
         </div>
 
         <div style={{ height: '400px', width: '100%', minHeight: '300px' }}>
@@ -407,7 +416,7 @@ function VisitorPaymentsMasterPage({ orders = [] }) {
     return true;
   }) : [];
 
-  const totalCollected = filtered.reduce((sum, o) => sum + parseFloat(o.paidAmount || o.payableAmount || 0), 0);
+  const totalCollected = filtered.reduce((sum, o) => sum + Number.parseFloat(o.paidAmount || o.payableAmount || 0), 0);
 
   return (
     <section className="panel">
@@ -474,7 +483,7 @@ function VisitorPaymentsMasterPage({ orders = [] }) {
                   <td className="mono">{o.requesterId}</td>
                   <td>{o.requesterName}</td>
                   <td>{o.mealLabel}</td>
-                  <td className="num" style={{ fontWeight: 'bold', color: 'var(--brand)' }}>Rs. {parseFloat(o.paidAmount || o.payableAmount || 0).toFixed(2)}</td>
+                  <td className="num" style={{ fontWeight: 'bold', color: 'var(--brand)' }}>Rs. {Number.parseFloat(o.paidAmount || o.payableAmount || 0).toFixed(2)}</td>
                   <td><span className={`status-badge ${o.status}`}>{o.status.replace('_', ' ')}</span></td>
                   <td style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>{referredBy}</td>
                   <td className="mono" style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>{o.tokenNumber}</td>
@@ -597,14 +606,14 @@ function ReportsPage() {
       return;
     }
     
-    if (isNaN(qty) || Number(qty) < 1) return showToast("Invalid quantity", "error");
+    if (!Number.isFinite(Number(qty)) || Number(qty) < 1) return showToast("Invalid quantity", "error");
     
     try {
       await api.updateOrderQuantity(orderId, qty);
       showToast("Order quantity updated successfully", "success");
       setSelectedRecord(null);
       setTimeout(() => window.scrollTo(0, scrollPos), 0);
-      generateReport();
+      await generateReport();
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -619,7 +628,7 @@ function ReportsPage() {
       showToast("Order removed successfully", "success");
       setSelectedRecord(null);
       setTimeout(() => window.scrollTo(0, scrollPos), 0);
-      generateReport();
+      await generateReport();
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -703,7 +712,7 @@ function ReportsPage() {
           <input type="date" value={toDate} onChange={e => handleToDateChange(e.target.value)} min={fromDate || undefined} required />
         </label>
         <button type="submit" className="primary-button" style={{ alignSelf: 'flex-end' }}>Generate Dashboard</button>
-        <button type="button" className="ghost-button" onClick={exportReport} style={{ alignSelf: 'flex-end' }}>Download HTML Report</button>
+        <button type="button" className="ghost-button" onClick={() => { void exportReport(); }} style={{ alignSelf: 'flex-end' }}>Download HTML Report</button>
       </form>
 
       {status && <p className={status === "Generating..." ? "" : "error-text"}>{status}</p>}
@@ -1052,10 +1061,22 @@ function FeedbackReportsPage() {
   const [mealFilter, setMealFilter] = useState(""); // breakfast, lunch, snacks
 
   useEffect(() => {
-    api.getReviews().then(res => {
-      setReviews(res);
-      setLoading(false);
-    });
+    let cancelled = false;
+
+    api.getReviews()
+      .then(res => {
+        if (!cancelled) setReviews(res);
+      })
+      .catch(err => {
+        console.error("Failed to load reviews:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Extract available months and dates
@@ -1152,26 +1173,35 @@ function FeedbackReportsPage() {
                         placeholder="Type response..."
                         id={`res-${review.id}`}
                         style={{ flex: 1, padding: '6px 10px', fontSize: '0.85rem', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '4px', color: 'white' }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            const val = e.target.value;
-                            if (!val) return;
-                            api.respondToReview(review.id, { response: val }).then(() => {
-                              e.target.value = "";
-                              api.getReviews().then(setReviews);
-                            });
+                        onKeyDown={async (e) => {
+                          if (e.key !== 'Enter') return;
+                          const val = e.target.value;
+                          if (!val) return;
+
+                          try {
+                            await api.respondToReview(review.id, { response: val });
+                            e.target.value = "";
+                            const updatedReviews = await api.getReviews();
+                            setReviews(updatedReviews);
+                          } catch (err) {
+                            console.error("Failed to submit HR response:", err);
                           }
                         }}
                       />
                       <button
-                        onClick={() => {
+                        onClick={async () => {
                           const input = document.getElementById(`res-${review.id}`);
-                          const val = input.value;
+                          const val = input?.value;
                           if (!val) return;
-                          api.respondToReview(review.id, { response: val }).then(() => {
+
+                          try {
+                            await api.respondToReview(review.id, { response: val });
                             input.value = "";
-                            api.getReviews().then(setReviews);
-                          });
+                            const updatedReviews = await api.getReviews();
+                            setReviews(updatedReviews);
+                          } catch (err) {
+                            console.error("Failed to submit HR response:", err);
+                          }
                         }}
                         style={{ padding: '6px 12px', fontSize: '0.8rem', background: 'var(--brand)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
                       >
@@ -1224,7 +1254,7 @@ function UserManagementPage() {
   };
 
   useEffect(() => {
-    refreshUsers();
+    void refreshUsers();
   }, []);
 
   const counts = React.useMemo(() => {
@@ -1264,7 +1294,7 @@ function UserManagementPage() {
         phone: "",
         department: ""
       });
-      refreshUsers();
+      void refreshUsers();
     } catch (error) {
       showToast(error.message, "error");
       setStatus("");
@@ -1276,7 +1306,7 @@ function UserManagementPage() {
     try {
       await api.removeUser(id);
       showToast("Identity deactivated and removed from active roster.", "success");
-      refreshUsers();
+      void refreshUsers();
     } catch (error) {
       showToast(error.message, "error");
     }
@@ -1334,19 +1364,19 @@ function UserManagementPage() {
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Full Name</label>
-                <input style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="Enter name" required />
+                <label htmlFor="new-user-name" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Full Name</label>
+                <input id="new-user-name" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="Enter name" required />
               </div>
 
               {formData.role === 'employee' ? (
                 <>
                   <div className="form-group">
-                    <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Employee ID</label>
-                    <input style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.employeeId} onChange={e => setFormData({ ...formData, employeeId: e.target.value.toUpperCase() })} placeholder="e.g. TSC1001" required />
+                    <label htmlFor="new-user-employee-id" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Employee ID</label>
+                    <input id="new-user-employee-id" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.employeeId} onChange={e => setFormData({ ...formData, employeeId: e.target.value.toUpperCase() })} placeholder="e.g. TSC1001" required />
                   </div>
                   <div className="form-group">
-                    <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Category</label>
-                    <select style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} value={formData.employeeCategory} onChange={e => setFormData({ ...formData, employeeCategory: e.target.value })}>
+                    <label htmlFor="new-user-category" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Category</label>
+                    <select id="new-user-category" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} value={formData.employeeCategory} onChange={e => setFormData({ ...formData, employeeCategory: e.target.value })}>
                       <option value="Officer">Officer</option>
                       <option value="Non-Officer">Non-Officer</option>
                       <option value="Vendor Employee">Vendor Employee</option>
@@ -1355,24 +1385,24 @@ function UserManagementPage() {
                 </>
               ) : (
                 <div className="form-group">
-                  <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Visitor ID</label>
-                  <input style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.visitorId} onChange={e => setFormData({ ...formData, visitorId: e.target.value.toUpperCase() })} placeholder="e.g. V-2024-001" required />
+                  <label htmlFor="new-user-visitor-id" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Visitor ID</label>
+                  <input id="new-user-visitor-id" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.visitorId} onChange={e => setFormData({ ...formData, visitorId: e.target.value.toUpperCase() })} placeholder="e.g. V-2024-001" required />
                 </div>
               )}
 
               <div className="form-group">
-                <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Designation</label>
-                <input style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.designation} onChange={e => setFormData({ ...formData, designation: e.target.value })} placeholder="Position / Purpose" />
+                <label htmlFor="new-user-designation" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Designation</label>
+                <input id="new-user-designation" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.designation} onChange={e => setFormData({ ...formData, designation: e.target.value })} placeholder="Position / Purpose" />
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Phone Number</label>
-                <input style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} placeholder="10-digit number" required />
+                <label htmlFor="new-user-phone" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Phone Number</label>
+                <input id="new-user-phone" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} placeholder="10-digit number" required />
               </div>
 
               <div className="form-group">
-                <label style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Department</label>
-                <input style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.department} onChange={e => setFormData({ ...formData, department: e.target.value })} placeholder="Optional" />
+                <label htmlFor="new-user-department" style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Department</label>
+                <input id="new-user-department" style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', border: '1px solid var(--line)', borderRadius: '6px', color: 'white' }} type="text" value={formData.department} onChange={e => setFormData({ ...formData, department: e.target.value })} placeholder="Optional" />
               </div>
 
               <button type="submit" className="primary-button" style={{ marginTop: '10px', width: '100%', padding: '12px' }}>Create Identity</button>
@@ -1479,14 +1509,18 @@ export function HrPortal({ user, orders, workingDates, dashboard, onRefresh, onL
     setSelfSummary(nextSelf);
     if (!allTimeSummary) setAllTimeSummary(nextAllTime);
   }
-
-  useEffect(() => {
-    refreshHrData();
-  }, [user.employeeId, orders.length, globalMonth]);
-
+useEffect(() => {
+  void refreshHrData().catch(error => {
+    console.error("Failed to refresh HR data:", error);
+  });
+}, [user.employeeId, orders.length, globalMonth]);
   async function handleOrdersCreated() {
-    await onRefresh();
-    await refreshHrData();
+    try {
+      await onRefresh();
+      await refreshHrData();
+    } catch (error) {
+      console.error("Failed to refresh HR data after order update:", error);
+    }
   }
 
   const navItems = [

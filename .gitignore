@@ -11,3 +11,8 @@ backend/public/templates/*.xlsx
 **/node_modules/
 **/dist/
 **/build/
+
+# Test coverage output and SonarQube scanner work folder
+**/coverage/
+**/coverage-dom/
+.scannerwork/

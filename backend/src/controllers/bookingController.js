@@ -19,7 +19,7 @@ import { settleEmployeePayments, getPendingEmployeePayments } from "../services/
 import { getSystemSettings, updateMealConfig, updateWeeklyMenu, updateRolePricing } from "../services/settingsService.js";
 
 export function handleDashboard(req, res) {
-  getDashboardData()
+  getDashboardData(req.user)
     .then((data) => res.json(data))
     .catch((error) => res.status(500).json({ message: error.message }));
 }
@@ -138,7 +138,7 @@ export async function handleAddReview(req, res, next) {
 
 export async function handleReviews(req, res, next) {
   try {
-    res.json(await getReviews());
+    res.json(await getReviews(req.user));
   } catch (error) {
     next(error);
   }

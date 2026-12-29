@@ -87,7 +87,7 @@ export const uploadOfflineOrders = async (req, res) => {
 
         // 3. Handle Date
         let jsDate = rowDate instanceof Date ? rowDate : new Date(String(rowDate).replace(/[\s\/]/g, '-'));
-        if (isNaN(jsDate.getTime())) {
+        if (Number.isNaN(jsDate.getTime())) {
           throw new Error(`Invalid date format '${rowDate}'`);
         }
 
@@ -181,6 +181,7 @@ export const uploadOfflineOrders = async (req, res) => {
 export const getUsers = async (req, res) => {
   try {
     const users = await User.findAll({
+      attributes: { exclude: ["passwordHash"] },
       paranoid: false, // Include soft-deleted users to show removal date
       order: [['createdAt', 'DESC']]
     });

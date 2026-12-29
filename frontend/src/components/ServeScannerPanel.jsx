@@ -65,10 +65,10 @@ export function ServeScannerPanel({ title, description, onServed, requireLocatio
     setShowScanner(false); // Close scanner on success
   }, [onServed, loading, requireLocationScan, canteenVerified]);
 
-  const handleManualSubmit = (e) => {
+  const handleManualSubmit = async (e) => {
     e.preventDefault();
     if (!manualToken.trim()) return;
-    processToken(manualToken.trim());
+    await processToken(manualToken.trim());
   };
 
   return (

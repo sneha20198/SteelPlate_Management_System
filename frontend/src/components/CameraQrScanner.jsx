@@ -20,7 +20,7 @@ export function CameraQrScanner({ title, description, onDetected, loading = fals
       }
 
       try {
-        const nextDetector = new window.BarcodeDetector({ formats: ["qr_code"] });
+      const nextDetector = new BarcodeDetector({ formats: ["qr_code"] });
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "environment" },
           audio: false
@@ -45,7 +45,7 @@ export function CameraQrScanner({ title, description, onDetected, loading = fals
       }
     }
 
-    start();
+    void start();
 
     return () => {
       active = false;

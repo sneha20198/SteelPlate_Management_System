@@ -3,6 +3,7 @@ import { api } from "../config/api";
 
 export function HrPanel({ user }) {
   const [summary, setSummary] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [message, setMessage] = useState("");
   const [exportStatus, setExportStatus] = useState("");
   const [searchEmployeeId, setSearchEmployeeId] = useState("");
@@ -16,12 +17,16 @@ export function HrPanel({ user }) {
   });
 
   async function refresh() {
-    const data = await api.getHrSummary();
-    setSummary(data);
+    try {
+      const data = await api.getHrSummary();
+      setSummary(data);
+    } catch (error) {
+      setLoadError(error.message);
+    }
   }
 
   useEffect(() => {
-    refresh();
+   void refresh();
   }, []);
 
   async function placeBulk(event) {
@@ -35,7 +40,7 @@ export function HrPanel({ user }) {
         note: form.note
       });
       setMessage(`Bulk order created. Token: ${order.tokenNumber}`);
-      refresh();
+      void refresh();
     } catch (error) {
       setMessage(error.message);
     }
@@ -71,7 +76,11 @@ export function HrPanel({ user }) {
   }
 
   if (!summary) {
-    return <section className="panel"><p>Loading HR data...</p></section>;
+    return (
+      <section className="panel">
+        {loadError ? <p className="error-text">{loadError}</p> : <p>Loading HR data...</p>}
+      </section>
+    );
   }
 
   return (

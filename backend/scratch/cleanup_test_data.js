@@ -1,5 +1,5 @@
 import { Order } from '../src/models/index.js';
-import { connectDatabase } from '../src/config/database.js';
+import { connectDatabase, sequelize } from '../src/config/database.js';
 import { Op } from 'sequelize';
 
 async function cleanup() {
@@ -19,11 +19,12 @@ async function cleanup() {
     });
 
     console.log(`Successfully deleted ${count} test orders.`);
-    process.exit(0);
   } catch (error) {
     console.error('Cleanup failed:', error.message);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    await sequelize.close();
   }
 }
 
-cleanup();
+await cleanup();

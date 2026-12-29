@@ -28,10 +28,24 @@ import {
 import { handleHrReportExport } from "../controllers/reportController.js";
 import { requireAuth, requireRole } from "../middleware/authMiddleware.js";
 import { validateBody } from "../middleware/validationMiddleware.js";
+import { AppError } from "../utils/AppError.js";
 
 const router = Router();
 
-router.get("/dashboard", handleDashboard);
+// Self orders: whole numbers only, with the same limits as the booking form.
+// Larger quantities must go through the HR-only bulk route.
+function validateSelfOrderQuantity(req, _res, next) {
+  const quantity = Number(req.body.quantity);
+  const max = req.user.role === "visitor" ? 5 : 10;
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > max) {
+    return next(new AppError(`Quantity must be a whole number from 1 to ${max}.`, 422));
+  }
+
+  next();
+}
+
+router.get("/dashboard", requireAuth, handleDashboard);
 router.get("/settings", requireAuth, handleSettings);
 router.post("/orders/special", requireAuth, requireRole("hr"), validateBody([
   { field: "date", required: true },
@@ -48,7 +62,7 @@ router.post("/orders", requireAuth, validateBody([
   { field: "date", required: true },
   { field: "mealType", required: true },
   { field: "quantity", required: true, min: 1 }
-]), handlePlaceOrder);
+]), validateSelfOrderQuantity, handlePlaceOrder);
 router.post("/orders/monthly", requireAuth, requireRole("employee", "hr"), validateBody([
   { field: "startDate", required: true },
   { field: "endDate", required: true },
@@ -77,9 +91,6 @@ router.get("/staff/orders", requireAuth, requireRole("staff"), handleStaffView);
 router.post("/staff/verify-token", requireAuth, requireRole("staff", "employee", "hr", "visitor"), validateBody([
   { field: "tokenNumber", required: true }
 ]), handleVerifyToken);
-router.put("/staff/menu", requireAuth, requireRole("staff", "hr"), validateBody([
-  { field: "weeklyMenu", required: true }
-]), handleUpdateMenu);
 router.put("/staff/meal-config", requireAuth, requireRole("staff", "hr"), validateBody([
   { field: "mealConfig", required: true }
 ]), handleUpdateMealConfig);
@@ -98,11 +109,6 @@ router.put("/staff/role-pricing", requireAuth, requireRole("hr"), validateBody([
   { field: "rolePricing", required: true }
 ]), handleUpdateRolePricing);
 
-router.delete("/admin/cleanup-orders", requireAuth, requireRole("hr"), async (req, res) => {
-  const { Order } = await import("../models/index.js");
-  const count = await Order.destroy({ where: { requesterId: req.query.id } });
-  res.json({ message: `Deleted ${count} orders for ${req.query.id}` });
-});
 
 router.patch("/orders/:id/quantity", requireAuth, requireRole("hr"), handleUpdateOrderQuantity);
 

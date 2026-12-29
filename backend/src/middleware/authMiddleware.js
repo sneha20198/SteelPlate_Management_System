@@ -17,7 +17,8 @@ export async function requireAuth(req, res, next) {
       return res.status(401).json({ message: "User session is no longer valid." });
     }
 
-    req.user = user;
+    const { passwordHash, ...safeUser } = user;
+    req.user = safeUser;
     next();
   } catch (error) {
     res.status(401).json({ message: "Invalid or expired token." });

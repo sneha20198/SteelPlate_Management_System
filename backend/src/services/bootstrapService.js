@@ -32,7 +32,7 @@ export async function runMaintenancePatches() {
     const bulkOrders = await Order.findAll({ where: { source: "bulk" } });
     let fixed = 0;
     for (const order of bulkOrders) {
-      if (parseFloat(order.payableAmount) !== 0) {
+      if (Number.parseFloat(order.payableAmount) !== 0) {
         order.companyContribution = order.originalPrice;
         order.payableAmount = 0;
         order.paymentStatus = "paid";

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { api } from "../config/api";
 import { useToast } from "./Toast";
@@ -23,7 +24,7 @@ export function SpecialOrderPanel({ onCreated }) {
   };
 
   useEffect(() => {
-    fetchRecent();
+    void fetchRecent();
   }, []);
 
   const handleSubmit = async (e) => {
@@ -32,7 +33,7 @@ export function SpecialOrderPanel({ onCreated }) {
 
     try {
       const payload = {
-        date: new Date().toISOString().split('T')[0],
+        date: new Date().toISOString().split("T")[0],
         mealType,
         employeeId: employeeId.trim() || "GUEST",
         guestName: guestName.trim(),
@@ -43,11 +44,14 @@ export function SpecialOrderPanel({ onCreated }) {
 
       await api.placeSpecialOrder(payload);
       showToast(`Successfully placed special ${mealType} order!`);
+
       setEmployeeId("");
       setGuestName("");
       setHostName("");
       setQuantity(1);
-      fetchRecent();
+
+      await fetchRecent();
+
       if (onCreated) onCreated();
     } catch (err) {
       showToast(err.message || "Failed to place special order.", "error");
@@ -57,19 +61,25 @@ export function SpecialOrderPanel({ onCreated }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
-      <div className="panel" style={{ maxWidth: '600px', width: '100%', margin: '0 auto' }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
+      <div className="panel" style={{ maxWidth: "600px", width: "100%", margin: "0 auto" }}>
         <div className="panel-heading">
           <p className="eyebrow">Hospitality & Emergency</p>
           <h2>Place Special Order (HR Override)</h2>
         </div>
-        <p className="hero-copy">Use this form to authorize Guest meals or Employee meals beyond the standard deadline. These orders are 100% company-borne.</p>
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '20px', marginTop: '20px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+        <p className="hero-copy">
+          Use this form to authorize Guest meals or Employee meals beyond the standard deadline. These orders are 100% company-borne.
+        </p>
+
+        <form onSubmit={handleSubmit} style={{ display: "grid", gap: "20px", marginTop: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px" }}>
             <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Employee ID (Optional)</label>
+              <label htmlFor="special-employee-id" style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem" }}>
+                Employee ID (Optional)
+              </label>
               <input
+                id="special-employee-id"
                 type="text"
                 className="form-input"
                 placeholder="Enter Employee ID"
@@ -77,9 +87,13 @@ export function SpecialOrderPanel({ onCreated }) {
                 onChange={e => setEmployeeId(e.target.value)}
               />
             </div>
+
             <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Guest/Person Name</label>
+              <label htmlFor="special-guest-name" style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem" }}>
+                Guest/Person Name
+              </label>
               <input
+                id="special-guest-name"
                 type="text"
                 className="form-input"
                 placeholder="Enter Full Name"
@@ -90,10 +104,13 @@ export function SpecialOrderPanel({ onCreated }) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px" }}>
             <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Whose Guest? (Company Host)</label>
+              <label htmlFor="special-host-name" style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem" }}>
+                Whose Guest? (Company Host)
+              </label>
               <input
+                id="special-host-name"
                 type="text"
                 className="form-input"
                 placeholder="e.g. Guest of Mr. Sharma"
@@ -101,9 +118,13 @@ export function SpecialOrderPanel({ onCreated }) {
                 onChange={e => setHostName(e.target.value)}
               />
             </div>
+
             <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Quantity</label>
+              <label htmlFor="special-quantity" style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem" }}>
+                Quantity
+              </label>
               <input
+                id="special-quantity"
                 type="number"
                 className="form-input"
                 min="1"
@@ -115,12 +136,15 @@ export function SpecialOrderPanel({ onCreated }) {
           </div>
 
           <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Meal Selection</label>
-            <select 
-              className="form-input" 
-              value={mealType} 
+            <label htmlFor="special-meal-selection" style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem" }}>
+              Meal Selection
+            </label>
+            <select
+              id="special-meal-selection"
+              className="form-input"
+              value={mealType}
               onChange={e => setMealType(e.target.value)}
-              style={{ width: '100%' }}
+              style={{ width: "100%" }}
             >
               <option value="breakfast">Breakfast</option>
               <option value="lunch">Lunch</option>
@@ -128,11 +152,11 @@ export function SpecialOrderPanel({ onCreated }) {
             </select>
           </div>
 
-          <button 
-            type="submit" 
-            className="primary-button" 
+          <button
+            type="submit"
+            className="primary-button"
             disabled={loading}
-            style={{ padding: '15px', fontSize: '1rem' }}
+            style={{ padding: "15px", fontSize: "1rem" }}
           >
             {loading ? "Authorizing..." : "Authorize & Place Order (100% Subsidy)"}
           </button>
@@ -140,13 +164,13 @@ export function SpecialOrderPanel({ onCreated }) {
       </div>
 
       {recentOrders.length > 0 && (
-        <LedgerPanel 
-          title="Recent Special Orders Audit" 
-          orders={recentOrders} 
+        <LedgerPanel
+          title="Recent Special Orders Audit"
+          orders={recentOrders}
           onRefresh={fetchRecent}
           showAuth={true}
           requireMonth={true}
-          user={{ role: 'hr' }}
+          user={{ role: "hr" }}
           allowEdit={true}
         />
       )}

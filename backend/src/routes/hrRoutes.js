@@ -5,10 +5,29 @@ import multer from "multer";
 import { addUser, getUsers, removeUser, uploadOfflineOrders } from "../controllers/hrController.js";
 import { requireAuth, requireRole } from "../middleware/authMiddleware.js";
 import { ROLES } from "../config/constants.js";
+import { AppError } from "../utils/AppError.js";
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const upload = multer({ dest: "uploads/" }); // Temporary storage for uploaded files
+// 2 MB holds roughly 5,000 rows of the offline recovery template
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+const upload = multer({
+  dest: "uploads/", // Temporary storage for uploaded files
+  // The parser rejects a file that reaches fileSize, so allow one extra byte
+  limits: { fileSize: MAX_UPLOAD_BYTES + 1, files: 1, fields: 0 }
+});
+
+function uploadOfflineFile(req, res, next) {
+  upload.single("file")(req, res, (error) => {
+    if (!error) return next();
+
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return next(new AppError("File is too large. The maximum size is 2 MB.", 413));
+    }
+
+    next(new AppError("Invalid upload. Send one Excel file only.", 400));
+  });
+}
 
 router.get(
   "/users",
@@ -35,7 +54,7 @@ router.post(
   "/upload-offline",
   requireAuth,
   requireRole(ROLES.hr),
-  upload.single("file"),
+  uploadOfflineFile,
   uploadOfflineOrders
 );
 

@@ -4,8 +4,10 @@ import { useToast } from "./Toast";
 
 function getDefaultEndDate(startDate) {
   if (!startDate) return "";
-  const date = new Date(`${startDate}T00:00:00`);
-  date.setDate(date.getDate() + 30);
+  // Work in UTC throughout: a local-midnight date converted with toISOString()
+  // shifts back a day in time zones ahead of UTC (for example India).
+  const date = new Date(`${startDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 30);
   return date.toISOString().slice(0, 10);
 }
 

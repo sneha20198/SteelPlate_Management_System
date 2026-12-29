@@ -1,3 +1,4 @@
+
 import React from "react";
 
 export function VisitorPayments({ orders }) {
@@ -29,16 +30,20 @@ export function VisitorPayments({ orders }) {
           <tbody>
             {paymentOrders.length === 0 ? (
               <tr>
-                <td colSpan="7" style={{ textAlign: 'center', padding: '30px' }}>No payment records found.</td>
+                <td colSpan="7" style={{ textAlign: 'center', padding: '30px' }}>
+                  No payment records found.
+                </td>
               </tr>
             ) : (
               paymentOrders.map((order) => (
                 <tr key={order.id}>
                   <td>{order.date}</td>
-                  <td style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{order.tokenNumber}</td>
+                  <td style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>
+                    {order.tokenNumber}
+                  </td>
                   <td>{order.mealLabel}</td>
                   <td className="num" style={{ fontWeight: 'bold', color: 'var(--brand)' }}>
-                    Rs. {parseFloat(order.paidAmount || order.payableAmount || 0).toFixed(2)}
+                    Rs. {Number.parseFloat(order.paidAmount || order.payableAmount || 0).toFixed(2)}
                   </td>
                   <td>{order.paymentMethod === 'upi_qr' ? 'UPI / QR' : 'Spot Payment'}</td>
                   <td>

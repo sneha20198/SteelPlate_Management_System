@@ -43,8 +43,11 @@ export function CancellationPanel({ onCancelled }) {
 
       <form onSubmit={handleCancel} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         <div className="input-group">
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Token Number</label>
+         <label htmlFor="token-number" style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>
+  Token Number
+</label>
           <input
+           id="token-number"
             type="text"
             className="form-input"
             placeholder="Enter Token ID"

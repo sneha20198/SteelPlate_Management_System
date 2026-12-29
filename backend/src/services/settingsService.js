@@ -1,6 +1,7 @@
 import { MEAL_CONFIG } from "../config/constants.js";
 import { weeklyMenu as defaultWeeklyMenu } from "../data/menuData.js";
 import { SystemSettings } from "../models/index.js";
+const VENDOR_EMPLOYEE_ROLE = "Vendor Employee";
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -19,8 +20,7 @@ export async function getSystemSettings() {
       rolePricing: {
         "Officer":           { breakfast: 40,  lunch: 90,  snacks: 30, subsidy: 0.45 },
         "Non-Officer":       { breakfast: 55,  lunch: 100, snacks: 45, subsidy: 0.33 },
-        "Vendor Employee":   { breakfast: 65,  lunch: 114, snacks: 53, subsidy: 0.10 },
-        "Vendor Employee":   { breakfast: 65,  lunch: 114, snacks: 53, subsidy: 0.10 },
+        [VENDOR_EMPLOYEE_ROLE]: { breakfast: 65, lunch: 114, snacks: 53, subsidy: 0.10 },
         "visitor":           { breakfast: 0,   lunch: 0,   snacks: 0,  subsidy: 1.0 }
       },
       weeklyMenu: clone(defaultWeeklyMenu)
@@ -32,7 +32,7 @@ export async function getSystemSettings() {
       rolePricing: {
         "Officer":           { breakfast: 40,  lunch: 90,  snacks: 30, subsidy: 0.45 },
         "Non-Officer":       { breakfast: 55,  lunch: 100, snacks: 45, subsidy: 0.33 },
-        "Vendor Employee":   { breakfast: 65,  lunch: 114, snacks: 53, subsidy: 0.10 },
+        [VENDOR_EMPLOYEE_ROLE]: { breakfast: 65, lunch: 114, snacks: 53, subsidy: 0.10 },
         "visitor":           { breakfast: 0,   lunch: 0,   snacks: 0,  subsidy: 1.0 }
       }
     }, { where: { key: "default" } });

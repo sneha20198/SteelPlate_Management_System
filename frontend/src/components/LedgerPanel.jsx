@@ -112,17 +112,17 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
 
     filteredOrders.forEach(o => {
       if (o.status !== 'cancelled') {
-        originalCost += parseFloat(o.originalPrice || o.totalAmount || 0);
-        companyContribution += parseFloat(o.companyContribution || 0);
-        const payable = parseFloat(o.payableAmount !== undefined && o.payableAmount !== null ? o.payableAmount : (o.totalAmount || 0));
+        originalCost += Number.parseFloat(o.originalPrice || o.totalAmount || 0);
+        companyContribution += Number.parseFloat(o.companyContribution || 0);
+        const payable = Number.parseFloat(o.payableAmount !== undefined && o.payableAmount !== null ? o.payableAmount : (o.totalAmount || 0));
         payableAmount += payable;
-        pendingAmount += parseFloat(o.pendingAmount || 0);
+        pendingAmount += Number.parseFloat(o.pendingAmount || 0);
 
         if (o.date > today) {
           futureCost += payable;
-          const qty = parseInt(o.quantity || 1, 10);
+          const qty = Number.parseInt(o.quantity || 1, 10);
           futureCount += qty;
-          
+
           const type = o.mealType || (o.mealLabel ? o.mealLabel.toLowerCase() : 'unknown');
           futureBreakdown[type] = (futureBreakdown[type] || 0) + qty;
         }
@@ -153,9 +153,9 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
           {filteredMonths.length > 0 && (
             <label className="ledger-filter" style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.9rem', color: 'var(--muted)' }}>
               Month
-              <select value={selectedMonth} onChange={(event) => { 
-                setSelectedMonth(event.target.value); 
-                setSelectedDate(""); 
+              <select value={selectedMonth} onChange={(event) => {
+                setSelectedMonth(event.target.value);
+                setSelectedDate("");
                 if (event.target.value) setSelectedYear(event.target.value.split("-")[0]);
               }}>
                 <option value="">Select Month</option>
@@ -239,16 +239,16 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
             const isNotTaken = type === 'not_taken';
             const label = isNotTaken ? "Wasted (Not Taken)" : type;
             const color = (isCancelled || isNotTaken) ? '#e74c3c' : 'var(--brand)';
-            
+
             return (
               <div key={type} style={{ fontSize: '0.9rem', color: (isCancelled || isNotTaken) ? '#e74c3c' : '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ textTransform: isNotTaken ? 'none' : 'capitalize', color: color, fontWeight: '600' }}>{label}:</span>
-                <span style={{ 
-                  background: (isCancelled || isNotTaken) ? 'rgba(231, 76, 60, 0.1)' : 'var(--surface)', 
-                  padding: '1px 8px', 
-                  borderRadius: '4px', 
-                  border: `1px solid ${(isCancelled || isNotTaken) ? 'rgba(231, 76, 60, 0.3)' : 'var(--border)'}`, 
-                  fontWeight: '700' 
+                <span style={{
+                  background: (isCancelled || isNotTaken) ? 'rgba(231, 76, 60, 0.1)' : 'var(--surface)',
+                  padding: '1px 8px',
+                  borderRadius: '4px',
+                  border: `1px solid ${(isCancelled || isNotTaken) ? 'rgba(231, 76, 60, 0.3)' : 'var(--border)'}`,
+                  fontWeight: '700'
                 }}>
                   {count}
                 </span>
@@ -279,8 +279,8 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
                 <td colSpan="6" style={{ textAlign: 'center', padding: '60px', color: 'var(--muted)' }}>
                   {requireMonth && !selectedMonth && !selectedYear
                     ? "Please select a year or a month to view your expense ledger and financial breakdown."
-                    : (orders.length === 0 
-                      ? "No records found in the system." 
+                    : (orders.length === 0
+                      ? "No records found in the system."
                       : "No ledger records found for the selected filters.")}
                 </td>
               </tr>
@@ -289,7 +289,7 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
               const isCancelled = order.status === "cancelled";
               const isConfirmed = order.status === "confirmed";
               const today = new Date().toISOString().split('T')[0];
-              
+
               // 48-hour audit lock calculation
               const now = new Date();
               const oDate = new Date(order.date);
@@ -318,10 +318,10 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <div style={{ fontWeight: 'bold' }}>{order.date}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
-                      Placed: {order.createdAt 
-                        ? (user?.role === 'visitor' 
-                            ? new Date(order.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) 
-                            : new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })) 
+                      Placed: {order.createdAt
+                        ? (user?.role === 'visitor'
+                            ? new Date(order.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
+                            : new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }))
                         : 'N/A'}
                     </div>
                   </td>
@@ -329,13 +329,13 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span style={{ fontWeight: 'bold' }}>{order.mealLabel}</span>
                       {isEditing ? (
-                        <div style={{ display: 'flex', gap: '4px' }} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', gap: '4px' }} >
                           <input
                             type="number"
                             value={editQty}
                             onChange={e => setEditQty(e.target.value)}
                             style={{ width: '40px', padding: '2px', border: '1px solid var(--brand)', borderRadius: '2px' }}
-                            autoFocus
+
                           />
                           <button onClick={() => handleUpdateQty(order.id)} style={{ padding: '2px 4px', fontSize: '0.7rem', background: 'var(--brand)', color: 'white', border: 'none', borderRadius: '2px' }}>✓</button>
                           <button onClick={() => setEditingId(null)} style={{ padding: '2px 4px', fontSize: '0.7rem', background: '#ccc', color: '#333', border: 'none', borderRadius: '2px' }}>✕</button>
@@ -384,14 +384,14 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
                     <div style={{ display: 'flex', gap: '8px' }}>
                       {isConfirmed && isFutureOrToday && onRefresh && (
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleCancel(order.tokenNumber); }}
+                         onClick={(e) => { e.stopPropagation(); void handleCancel(order.tokenNumber); }}
                           style={{ padding: '4px 8px', fontSize: '0.8rem', background: '#e74c3c', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
                         >
                           Cancel
                         </button>
                       )}
                       {!isCancelled && onRefresh && user?.role === 'hr' && allowEdit && !isAuditLocked && (
-                        <button 
+                        <button
                           onClick={(e) => { e.stopPropagation(); setEditingId(order.id); setEditQty(order.quantity || 1); }}
                           style={{ padding: '4px 8px', fontSize: '0.8rem', background: 'var(--brand)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
                         >
@@ -409,4 +409,3 @@ export function LedgerPanel({ title, orders, monthlySummary = [], onRefresh = nu
     </section>
   );
 }
-

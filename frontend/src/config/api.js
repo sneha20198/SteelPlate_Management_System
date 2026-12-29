@@ -31,7 +31,9 @@ async function request(path, options = {}) {
   });
 
   // Handle Session Expiration (401 Unauthorized)
-  if (response.status === 401) {
+  // A failed login also returns 401; let the login form show that message.
+  const isLoginRequest = path.startsWith("/auth/") && path !== "/auth/me";
+  if (response.status === 401 && !isLoginRequest) {
     localStorage.removeItem("tata-canteen-session"); // Using the key from storage.js
     window.location.href = "/"; // Force redirect to splash/login
     return;

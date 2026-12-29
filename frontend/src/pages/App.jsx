@@ -17,7 +17,7 @@ export default function App() {
     if (s?.token) setAuthToken(s.token);
     return s;
   });
-  const { dashboard, loading, error, refresh } = useDashboardData();
+  const { dashboard, loading, error, refresh } = useDashboardData(session?.token);
 
   function handleAuth(response) {
     setAuthToken(response.token);

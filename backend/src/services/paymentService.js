@@ -15,7 +15,8 @@ export async function getPendingEmployeePayments(requesterId) {
     where: {
       requesterId,
       userRole:      { [Op.in]: ["employee", "hr"] },
-      paymentStatus: { [Op.in]: ["pending", "pending_excel"] }
+      paymentStatus: { [Op.in]: ["pending", "pending_excel"] },
+      status:        { [Op.ne]: "cancelled" }
     },
     order: [["date", "DESC"], ["createdAt", "DESC"]],
     raw:   true
@@ -26,7 +27,7 @@ export async function getPendingEmployeePayments(requesterId) {
     if (!acc[monthKey]) {
       acc[monthKey] = { month: monthKey, amount: 0, orders: 0 };
     }
-    acc[monthKey].amount = (acc[monthKey].amount || 0) + parseFloat(order.payableAmount || 0);
+    acc[monthKey].amount = (acc[monthKey].amount || 0) + Number.parseFloat(order.payableAmount || 0);
     acc[monthKey].orders += order.quantity;
     return acc;
   }, {});
@@ -39,7 +40,7 @@ export async function getPendingEmployeePayments(requesterId) {
     }));
 
   return {
-    totalDue: pendingOrders.reduce((sum, o) => (sum || 0) + parseFloat(o.payableAmount || 0), 0),
+    totalDue: pendingOrders.reduce((sum, o) => (sum || 0) + Number.parseFloat(o.payableAmount || 0), 0),
     months
   };
 }
@@ -57,6 +58,7 @@ export async function settleEmployeePayments({ requesterId, months, actorId }) {
       requesterId,
       userRole:      { [Op.in]: ["employee", "hr"] },
       paymentStatus: { [Op.in]: ["pending", "pending_excel"] },
+      status:        { [Op.ne]: "cancelled" },
       billingMonth:  { [Op.in]: selectedMonths }
     }
   });
@@ -83,7 +85,7 @@ export async function settleEmployeePayments({ requesterId, months, actorId }) {
   return {
     paymentReference,
     paidAt,
-    totalPaid: orders.reduce((sum, o) => (sum || 0) + parseFloat(o.payableAmount || 0), 0),
+    totalPaid: orders.reduce((sum, o) => (sum || 0) + Number.parseFloat(o.payableAmount || 0), 0),
     months:    selectedMonths,
     createdBy: actorId
   };

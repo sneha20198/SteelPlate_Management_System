@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { api } from "../config/api";
 import { useToast } from "./Toast";
 
@@ -13,6 +13,7 @@ export function BulkPaymentSettlement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [hasSettled, setHasSettled] = useState(false);
   const [settledCount, setSettledCount] = useState(0);
+  const settleInFlight = useRef(false);
 
   const categories = useMemo(() => {
     const cats = ["All", ...new Set(data.map(item => item.category))];
@@ -35,6 +36,11 @@ export function BulkPaymentSettlement() {
       setSettledCount(res.settledCount || 0);
       setSelectedIds((res.pending || []).map(item => item.requesterId)); // Select all by default
     } catch (err) {
+      // Never leave another month's (or already settled) rows available to submit
+      setData([]);
+      setSelectedIds([]);
+      setHasSettled(false);
+      setSettledCount(0);
       showToast(err.message, "error");
     } finally {
       setLoading(false);
@@ -42,7 +48,7 @@ export function BulkPaymentSettlement() {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData().catch(err => showToast(err.message, "error"));
   }, [month]);
 
   const filteredData = useMemo(() => {
@@ -77,6 +83,8 @@ export function BulkPaymentSettlement() {
   };
 
   const handleSettle = async () => {
+    if (settleInFlight.current || loading) return;
+
     if (selectedIds.length === 0) {
       showToast("Please select at least one employee.", "error");
       return;
@@ -86,14 +94,17 @@ export function BulkPaymentSettlement() {
       return;
     }
 
+    settleInFlight.current = true;
     setSettling(true);
     try {
       const res = await api.bulkSettlePayments({ month, requesterIds: selectedIds });
       showToast(res.message);
-      fetchData();
+      // fetchData reports its own errors; stay locked until the list is refreshed
+      await fetchData();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
+      settleInFlight.current = false;
       setSettling(false);
     }
   };
@@ -117,6 +128,7 @@ export function BulkPaymentSettlement() {
               type="month" 
               className="form-input" 
               value={month} 
+              disabled={settling}
               onChange={e => setMonth(e.target.value)}
               style={{ padding: '8px 12px', width: '160px' }}
             />
@@ -124,7 +136,7 @@ export function BulkPaymentSettlement() {
           <button 
             className="primary-button" 
             onClick={handleSettle}
-            disabled={settling || selectedIds.length === 0 || data.length === 0}
+            disabled={settling || loading || selectedIds.length === 0 || data.length === 0}
             style={{ padding: '12px 24px', alignSelf: 'flex-end' }}
           >
             {settling ? "Processing..." : `Settle Selected (${selectedIds.length})`}
@@ -306,7 +318,7 @@ export function BulkPaymentSettlement() {
           <button 
             className="primary-button" 
             onClick={handleSettle}
-            disabled={settling || selectedIds.length === 0 || data.length === 0}
+            disabled={settling || loading || selectedIds.length === 0 || data.length === 0}
             style={{ padding: '12px 30px' }}
           >
             {settling ? "Settling..." : "Mark Selected as Paid"}

@@ -40,21 +40,21 @@ export function HistoryPanel({ title, orders, showExpense = true, onRefresh }) {
 
   const total = useMemo(() => {
     return baseOrders.reduce((sum, order) => {
-      const amt = parseFloat(order.payableAmount || order.totalAmount || 0);
+     const amt = Number.parseFloat(order.payableAmount || order.totalAmount || 0);
       return sum + (order.status !== 'cancelled' ? amt : 0);
     }, 0);
   }, [baseOrders]);
 
   const offlineTotal = useMemo(() => {
     return baseOrders.filter(o => o.source === 'EXCEL').reduce((sum, order) => {
-      const amt = parseFloat(order.payableAmount || order.totalAmount || 0);
+     const amt = Number.parseFloat(order.payableAmount || order.totalAmount || 0);
       return sum + (order.status !== 'cancelled' ? amt : 0);
     }, 0);
   }, [baseOrders]);
 
   const onlineTotal = useMemo(() => {
     return baseOrders.filter(o => o.source !== 'EXCEL').reduce((sum, order) => {
-      const amt = parseFloat(order.payableAmount || order.totalAmount || 0);
+      const amt = Number.parseFloat(order.payableAmount || order.totalAmount || 0);
       return sum + (order.status !== 'cancelled' ? amt : 0);
     }, 0);
   }, [baseOrders]);
@@ -185,7 +185,7 @@ export function HistoryPanel({ title, orders, showExpense = true, onRefresh }) {
                     </div>
                     <div style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'var(--muted)', marginTop: '2px' }}>{order.tokenNumber}</div>
                   </td>
-                  <td style={{ fontWeight: 'bold' }}>Rs. {parseFloat(order.payableAmount || order.totalAmount || 0).toFixed(2)}</td>
+                  <td style={{ fontWeight: 'bold' }}>Rs. {Number.parseFloat(order.payableAmount || order.totalAmount || 0).toFixed(2)}</td>
                   <td style={{ fontSize: '0.8rem', maxWidth: '250px' }}>
                     <div style={{ fontWeight: 'bold', color: order.source === 'EXCEL' ? 'var(--secondary)' : 'var(--text)', textTransform: 'capitalize' }}>
                       {order.source === 'EXCEL' ? 'Offline (HR)' : 'Online'}
